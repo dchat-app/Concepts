@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Emerald Chat | Green & Black Messaging</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* slight modern touch, but text can be selected in inputs/msg */
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a1f0a, #030703);
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Poppins', sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* main app container — glassmorphic + neon green accents */
+        .messenger {
+            width: 95%;
+            max-width: 1300px;
+            height: 90vh;
+            background: #0c0e0c;
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0, 20, 0, 0.6), 0 0 0 2px rgba(50, 255, 80, 0.15), 0 0 0 5px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(2px);
+            transition: all 0.2s;
+        }
+
+        /* header with neon green glow */
+        .chat-header {
+            background: #050805;
+            padding: 1rem 2rem;
+            border-bottom: 2px solid #26c840;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        .brand h1 {
+            font-size: 1.7rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #b9ffc1, #2eff5e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 5px #1eff3a30;
+        }
+
+        .brand p {
+            font-size: 0.75rem;
+            color: #6f9e6f;
+            letter-spacing: 1px;
+        }
+
+        .user-status {
+            background: #0f1a0f;
+            padding: 0.4rem 1rem;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid #2e8b3e;
+        }
+
+        .username-badge {
+            color: #b4f5b4;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .online-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #2aff5e;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #21ff4e;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: scale(0.9);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+
+        /* main chat area (message list) */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.2rem 1.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: #0b0f0b;
+            scroll-behavior: smooth;
+        }
+
+        /* custom scrollbar green/black */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: #121712;
+            border-radius: 8px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #2ca842;
+            border-radius: 8px;
+        }
+
+        /* message bubble styling */
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 75%;
+            word-wrap: break-word;
+            animation: fadeSlideUp 0.2s ease-out;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-own {
+            align-self: flex-end;
+        }
+
+        .message-other {
+            align-self: flex-start;
+        }
+
+        .bubble {
+            padding: 0.7rem 1.2rem;
+            border-radius: 1.8rem;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .message-own .bubble {
+            background: #1c3c1a;
+            border: 1px solid #47ff6e;
+            color: #e5ffe5;
+            border-bottom-right-radius: 0.3rem;
+        }
+
+        .message-other .bubble {
+            background: #0f1a0f;
+            border: 1px solid #2d773d;
+            color: #d0f0ce;
+            border-bottom-left-radius: 0.3rem;
+        }
+
+        .message-meta {
+            display: flex;
+            font-size: 0.65rem;
+            margin: 4px 12px 2px 12px;
+            gap: 12px;
+            color: #618a5a;
+        }
+
+        .message-own .message-meta {
+            justify-content: flex-end;
+        }
+
+        .username {
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            color: #97f0a5;
+        }
+
+        .timestamp {
+            font-family: monospace;
+            font-size: 0.6rem;
+            background: #141f12;
+            padding: 2px 6px;
+            border-radius: 20px;
+        }
+
+        /* typing indicator (green pulse) */
+        .typing-indicator {
+            background: #0d170d;
+            border-radius: 30px;
+            padding: 6px 14px;
+            width: fit-content;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-left: 3px solid #43ff69;
+            margin: 4px 0;
+        }
+
+        .typing-text {
+            font-size: 0.75rem;
+            color: #84e685;
+            font-style: italic;
+        }
+
+        .typing-dots span {
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            background: #4aff6a;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: blink 1.2s infinite;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink {
+            0%, 60%, 100% { opacity: 0.3; transform: translateY(0);}
+            30% { opacity: 1; transform: translateY(-3px);}
+        }
+
+        /* input area */
+        .input-area {
+            background: #060906;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #2f6a31;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .message-input {
+            flex: 1;
+            background: #121e12;
+            border: 1px solid #3b8f3f;
+            border-radius: 48px;
+            padding: 0.85rem 1.2rem;
+            font-size: 1rem;
+            color: #dcffd4;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .message-input:focus {
+            border-color: #5cff7e;
+            box-shadow: 0 0 0 2px rgba(70, 255, 80, 0.4);
+            background: #0c180c;
+        }
+
+        .send-btn {
+            background: #1f7129;
+            border: none;
+            border-radius: 50px;
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .send-btn:hover {
+            background: #38d653;
+            transform: scale(1.02);
+            box-shadow: 0 0 8px #30ff68;
+        }
+
+        .send-btn svg {
+            width: 24px;
+            height: 24px;
+            stroke: #011001;
+            stroke-width: 1.8;
+            fill: none;
+        }
+
+        .username-setup {
+            background: #000000aa;
+            backdrop-filter: blur(16px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .setup-card {
+            background: #0f130e;
+            width: 90%;
+            max-width: 380px;
+            padding: 2rem;
+            border-radius: 2rem;
+            border: 1px solid #35cf5a;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.6);
+            text-align: center;
+        }
+
+        .setup-card h2 {
+            color: #c0ffb0;
+            margin-bottom: 1rem;
+        }
+
+        .setup-card input {
+            width: 100%;
+            padding: 12px 15px;
+            background: #1d2a1b;
+            border: 1px solid #4ea85c;
+            border-radius: 60px;
+            color: #e1ffdb;
+            font-size: 1rem;
+            margin: 15px 0;
+            outline: none;
+        }
+
+        .setup-card button {
+            background: #2ea843;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+
+        .setup-card button:hover {
+            background: #62ff86;
+            color: #001a00;
+        }
+
+        .error-note {
+            color: #ffb4a2;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="messenger" id="messengerApp">
+    <div class="chat-header">
+        <div class="brand">
+            <h1>✦ EMERALD CHAT ✦</h1>
+            <p>encrypted • green realm</p>
+        </div>
+        <div class="user-status" id="activeUserPanel">
+            <span class="online-dot"></span>
+            <span class="username-badge" id="currentUsernameDisplay">guest</span>
+        </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessagesContainer">
+        <!-- dynamic messages + typing indicator injected here -->
+        <div class="message message-other">
+            <div class="bubble">🌿 Welcome to green & black messenger. Choose a username to start chatting live.</div>
+            <div class="message-meta"><span class="username">system</span><span class="timestamp">now</span></div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="messageInput" class="message-input" placeholder="Type a message..." autocomplete="off">
+        <button id="sendButton" class="send-btn" aria-label="Send">
+            <svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<!-- username modal overlay (pre-chat) -->
+<div id="usernameOverlay" class="username-setup">
+    <div class="setup-card">
+        <h2>⚡ ENTER THE GREEN</h2>
+        <input type="text" id="usernameInput" placeholder="Your alias (3-16 chars)" maxlength="16" autocomplete="off">
+        <button id="joinChatBtn">Join Conversation →</button>
+        <div id="setupError" class="error-note"></div>
+        <div style="margin-top: 12px; font-size: 0.7rem; color: #558b55;">⚡ all messages are live & ephemeral</div>
+    </div>
+</div>
+
+<script>
+    // ---------- GREEN & BLACK MESSAGING APP (WebSocket simulation using localStorage + broadcast) ----------
+    // To make it real-time across tabs/windows without a backend, we use LocalStorage + storage event.
+    // This works as a "same-origin broadcast" system: all open tabs/windows get messages instantly.
+    // It behaves like a full messaging app but without external server.
+    // For true cross-device, replace with WebSocket; but this provides instant multi-tab demo.
+    // We'll also maintain typing indicators using localStorage events.
+    
+    // ---------- DATA STRUCTURES ----------
+    let currentUser = null;        // { name: string, id: string }
+    let messages = [];             // array of { id, text, sender, timestamp, senderName }
+    let typingTimeout = null;
+    let isTyping = false;
+    const TYPING_TIMEOUT_MS = 1500;
+
+    // DOM elements
+    const messagesContainer = document.getElementById('chatMessagesContainer');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendButton');
+    const currentUsernameSpan = document.getElementById('currentUsernameDisplay');
+    const overlay = document.getElementById('usernameOverlay');
+    const usernameInputField = document.getElementById('usernameInput');
+    const joinBtn = document.getElementById('joinChatBtn');
+    const setupErrorSpan = document.getElementById('setupError');
+
+    // Helper: generate random id
+    function uid() {
+        return Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+    }
+
+    // Load messages from localStorage (persist across sessions)
+    function loadMessagesFromStorage() {
+        const stored = localStorage.getItem('emerald_messages');
+        if (stored) {
+            try {
+                messages = JSON.parse(stored);
+                if (!Array.isArray(messages)) messages = [];
+            } catch(e) { messages = []; }
+        } else {
+            // add initial welcome message if empty
+            if (messages.length === 0) {
+                messages.push({
+                    id: uid(),
+                    text: "🌿 Welcome to green & black messenger. Choose a username to start chatting live.",
+                    sender: "system",
+                    senderName: "system",
+                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute:'2-digit' })
+                });
+                saveMessagesToStorage();
+            }
+        }
+        // remove any duplicate system overload?
+        renderMessages();
+    }
+
+    function saveMessagesToStorage() {
+        localStorage.setItem('emerald_messages', JSON.stringify(messages));
+    }
+
+    // Add a new message object
+    function addMessage(text, senderId, senderName) {
+        const newMsg = {
+            id: uid(),
+            text: text.trim(),
+            sender: senderId,
+            senderName: senderName || (senderId === 'system' ? 'system' : 'anonymous'),
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute:'2-digit', second:'2-digit' })
+        };
+        if (newMsg.text === "") return false;
+        messages.push(newMsg);
+        // Keep max 150 messages for performance
+        if (messages.length > 200) messages = messages.slice(-200);
+        saveMessagesToStorage();
+        triggerStorageUpdate('message_add', newMsg);
+        renderMessages();
+        scrollToBottom();
+        return true;
+    }
+
+    // Re-render message list
+    function renderMessages() {
+        if (!messagesContainer) return;
+        const fragment = document.createDocumentFragment();
+        // clear but keep any typing indicator? we handle separately
+        // but we need to preserve typing indicator element. We'll rebuild all messages then re-add typing indicator if needed.
+        const existingTyping = document.getElementById('globalTypingIndicator');
+        
+        // clear container but keep eventually we will re-insert typing indicator after
+        while (messagesContainer.firstChild) {
+            messagesContainer.removeChild(messagesContainer.firstChild);
+        }
+        
+        for (let msg of messages) {
+            const isOwn = (currentUser && msg.sender === currentUser.id);
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isOwn ? 'message-own' : 'message-other'}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.textContent = msg.text;
+            
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'message-meta';
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'username';
+            nameSpan.textContent = msg.senderName === 'system' ? '🌿 system' : (msg.senderName === currentUser?.name ? `${msg.senderName} (you)` : msg.senderName);
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'timestamp';
+            timeSpan.textContent = msg.timestamp;
+            metaDiv.appendChild(nameSpan);
+            metaDiv.appendChild(timeSpan);
+            
+            messageDiv.appendChild(bubble);
+            messageDiv.appendChild(metaDiv);
+            fragment.appendChild(messageDiv);
+        }
+        messagesContainer.appendChild(fragment);
+        
+        // Re-append typing indicator if exists
+        if (existingTyping && existingTyping.parentNode === messagesContainer) {
+            // but after rebuilding we lost it, so we need to re-add if there is active typing flag globally
+            const typingData = localStorage.getItem('emerald_typing');
+            if (typingData) {
+                try {
+                    const typingInfo = JSON.parse(typingData);
+                    if (typingInfo.isTyping && typingInfo.userId !== currentUser?.id && Date.now() - typingInfo.timestamp < 3000) {
+                        addTypingIndicatorToView(typingInfo.userName);
+                    }
+                } catch(e) {}
+            }
+        } else if (existingTyping) {
+            // try to reappend properly
+            const typingDataNow = localStorage.getItem('emerald_typing');
+            if (typingDataNow) {
+                try {
+                    const typingInfo = JSON.parse(typingDataNow);
+                    if (typingInfo.isTyping && typingInfo.userId !== currentUser?.id && Date.now() - typingInfo.timestamp < 3000) {
+                        addTypingIndicatorToView(typingInfo.userName);
+                    }
+                } catch(e) {}
+            }
+        }
+        scrollToBottomIfNeeded();
+    }
+    
+    function scrollToBottom() {
+        if (messagesContainer) {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+    }
+    function scrollToBottomIfNeeded() {
+        const isNearBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight < 80;
+        if (isNearBottom) scrollToBottom();
+    }
+    
+    // Typing indicator management across tabs
+    function setTyping(typingState) {
+        if (!currentUser) return;
+        if (typingState === isTyping) return;
+        isTyping = typingState;
+        const typingEvent = {
+            isTyping: typingState,
+            userId: currentUser.id,
+            userName: currentUser.name,
+            timestamp: Date.now()
+        };
+        localStorage.setItem('emerald_typing', JSON.stringify(typingEvent));
+        triggerStorageUpdate('typing_change', typingEvent);
+        if (!typingState) {
+            removeTypingIndicator();
+        } else {
+            // let other users see indicator but we also render own? never show own typing.
+            // but we broadcast
+        }
+    }
+    
+    function removeTypingIndicator() {
+        const existing = document.getElementById('globalTypingIndicator');
+        if (existing) existing.remove();
+    }
+    
+    function addTypingIndicatorToView(userName) {
+        if (!userName || userName === currentUser?.name) return;
+        removeTypingIndicator();
+        const typingDiv = document.createElement('div');
+        typingDiv.id = 'globalTypingIndicator';
+        typingDiv.className = 'typing-indicator';
+        typingDiv.innerHTML = `
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+            <div class="typing-text">${escapeHtml(userName)} is typing ...</div>
+        `;
+        messagesContainer.appendChild(typingDiv);
+        scrollToBottom();
+    }
+    
+    function handleTypingFromStorage(typingData) {
+        if (!typingData || !currentUser) return;
+        if (typingData.userId === currentUser?.id) return;
+        if (typingData.isTyping && (Date.now() - typingData.timestamp < 3000)) {
+            addTypingIndicatorToView(typingData.userName);
+        } else {
+            removeTypingIndicator();
+        }
+    }
+    
+    // input typing listener
+    function onInputTyping() {
+        if (!currentUser) return;
+        if (!isTyping) {
+            setTyping(true);
+        }
+        if (typingTimeout) clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+            if (isTyping) setTyping(false);
+        }, TYPING_TIMEOUT_MS);
+    }
+    
+    // send message
+    function sendCurrentMessage() {
+        if (!currentUser) {
+            alert("Please set username first.");
+            return;
+        }
+        const rawText = messageInput.value;
+        if (!rawText.trim()) return;
+        addMessage(rawText, currentUser.id, currentUser.name);
+        messageInput.value = '';
+        // after sending, stop typing indicator
+        if (isTyping) setTyping(false);
+        if (typingTimeout) clearTimeout(typingTimeout);
+        messageInput.focus();
+    }
+    
+    // storage event listener for cross-tab / realtime
+    function triggerStorageUpdate(type, data) {
+        // localStorage already updated; we'll also dispatch custom event to immediate same-document reactivity
+        const event = new CustomEvent('emerald-cross', { detail: { type, data } });
+        window.dispatchEvent(event);
+    }
+    
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'emerald_messages') {
+            loadMessagesFromStorage();
+            renderMessages();
+        } else if (e.key === 'emerald_typing') {
+            if (e.newValue) {
+                try {
+                    const typingInfo = JSON.parse(e.newValue);
+                    handleTypingFromStorage(typingInfo);
+                } catch(e) {}
+            } else {
+                removeTypingIndicator();
+            }
+        }
+    });
+    
+    window.addEventListener('emerald-cross', (e) => {
+        const { type, data } = e.detail;
+        if (type === 'message_add') {
+            // just re-sync messages
+            loadMessagesFromStorage();
+            renderMessages();
+        } else if (type === 'typing_change') {
+            handleTypingFromStorage(data);
+        }
+    });
+    
+    // escape HTML
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // username setup + init
+    function initUser(username) {
+        if (!username || username.trim().length < 2) {
+            setupErrorSpan.textContent = "Name must be at least 2 characters.";
+            return false;
+        }
+        if (username.length > 16) {
+            setupErrorSpan.textContent = "Max 16 characters.";
+            return false;
+        }
+        const clean = username.trim();
+        currentUser = {
+            id: 'user_' + uid(),
+            name: clean
+        };
+        currentUsernameSpan.textContent = clean;
+        overlay.style.display = 'none';
+        messageInput.disabled = false;
+        sendBtn.disabled = false;
+        messageInput.focus();
+        // send join system message only once per session (optional but friendly)
+        const joinNotification = {
+            id: uid(),
+            text: `✨ ${clean} entered the green.`,
+            sender: 'system',
+            senderName: 'system',
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute:'2-digit', second:'2-digit' })
+        };
+        // avoid duplicate join spam if reload? we can detect if there is already recent join from same username? we just push once.
+        // check if last system message similar
+        const lastSysMsg = messages.filter(m => m.sender === 'system').slice(-1)[0];
+        if (!lastSysMsg || !lastSysMsg.text.includes(clean)) {
+            messages.push(joinNotification);
+            saveMessagesToStorage();
+            triggerStorageUpdate('message_add', joinNotification);
+            renderMessages();
+        } else {
+            renderMessages();
+        }
+        return true;
+    }
+    
+    joinBtn.addEventListener('click', () => {
+        const val = usernameInputField.value.trim();
+        if (initUser(val)) {
+            // all set
+        }
+    });
+    usernameInputField.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') joinBtn.click();
+    });
+    
+    messageInput.addEventListener('input', onInputTyping);
+    messageInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendCurrentMessage();
+        }
+    });
+    sendBtn.addEventListener('click', sendCurrentMessage);
+    
+    // initial load from storage (if any)
+    loadMessagesFromStorage();
+    // disable input until user joins
+    messageInput.disabled = true;
+    sendBtn.disabled = true;
+    
+    // also listen to window before unload to clear typing
+    window.addEventListener('beforeunload', () => {
+        if (currentUser) setTyping(false);
+    });
+    
+    // remove typing on blur
+    messageInput.addEventListener('blur', () => {
+        if (isTyping) setTyping(false);
+        if (typingTimeout) clearTimeout(typingTimeout);
+    });
+    
+    // safety: cleanup old typing from storage after long time (passive)
+    setInterval(() => {
+        const storedTyping = localStorage.getItem('emerald_typing');
+        if (storedTyping) {
+            try {
+                const typingObj = JSON.parse(storedTyping);
+                if (Date.now() - typingObj.timestamp > 4000 && typingObj.isTyping) {
+                    localStorage.removeItem('emerald_typing');
+                    removeTypingIndicator();
+                }
+            } catch(e) {}
+        }
+    }, 5000);
+</script>
+</body>
+  </html>
